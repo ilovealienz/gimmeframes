@@ -7,7 +7,12 @@
   };
 
   outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system:
+    # Explicit list rather than eachDefaultSystem: nixpkgs 26.11 hard-errors on
+    # evaluation for x86_64-darwin, which breaks `nix flake show --all-systems`.
+    flake-utils.lib.eachSystem [
+      "x86_64-linux"
+      "aarch64-linux"
+    ] (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
 
@@ -35,7 +40,7 @@
 
           meta = with pkgs.lib; {
             description = "/gimmeframes [amount] [glow] [player] for Paper 26.2";
-            license = licenses.mit;
+            license = licenses.bsd0;
             platforms = platforms.unix;
           };
         };
