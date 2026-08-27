@@ -1,0 +1,14 @@
+name: GimmeFrames
+version: '${project.version}'
+main: moe.ttng.gimmeframes.GimmeFrames
+description: Gives you item frames, glowing or not.
+author: ilovealienz
+api-version: '26.2'
+
+permissions:
+  gimmeframes.use:
+    description: Allows use of /gimmeframes on yourself
+    default: op
+  gimmeframes.other:
+    description: Allows giving frames to another player
+    default: op

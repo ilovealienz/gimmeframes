@@ -1,0 +1,52 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed by the release job to upload the jar
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          # Paper 26.2 runs on Java 25, so build against the same.
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # Tag builds get the tag as the version, so the jar name matches the release.
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: mvn -B versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+
+      - name: Build
+        run: mvn -B verify
+
+      - name: Name the jar
+        id: jar
+        run: echo "path=$(find target -maxdepth 1 -name 'gimmeframes-*.jar' ! -name '*-sources.jar' | head -n1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: GimmeFrames
+          path: ${{ steps.jar.outputs.path }}
+          if-no-files-found: error
+
+      - name: Attach jar to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.jar.outputs.path }}
+          generate_release_notes: true
